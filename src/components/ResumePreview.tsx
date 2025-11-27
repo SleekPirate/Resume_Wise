@@ -96,8 +96,8 @@ export default function ResumePreview() {
         </Button>
       </div>
       <CardContent className="p-0">
-        <div className="bg-white overflow-auto max-h-[calc(100vh-200px)]">
-          <div id="resume-preview-content" className="min-h-[11in] w-[8.5in] mx-auto">
+        <div className="bg-gray-100/50 p-8 overflow-auto max-h-[calc(100vh-200px)] flex justify-center">
+          <div id="resume-preview-content" className="min-h-[11in] w-[8.5in] bg-white shadow-2xl mx-auto">
             {renderTemplate()}
           </div>
         </div>

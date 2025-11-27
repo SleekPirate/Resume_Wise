@@ -59,29 +59,80 @@ export default function Analysis() {
 
       if (fetchError) throw fetchError;
 
-      const { data, error } = await supabase.functions.invoke('analyze-resume', {
-        body: { 
-          resumeData: {
-            fullName: resumeData.full_name,
-            jobTitle: resumeData.job_title,
-            summary: resumeData.summary,
-            experience: resumeData.experience,
-            education: resumeData.education,
-            skills: resumeData.skills,
-            projects: resumeData.projects,
-            languages: resumeData.languages,
-          }
-        }
+      const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+      
+      if (!GEMINI_API_KEY) {
+        throw new Error('GEMINI_API_KEY is not configured. Please add VITE_GEMINI_API_KEY to your environment variables.');
+      }
+
+      const prompt = `Analyze this resume and provide a detailed evaluation.
+
+Resume Data:
+- Name: ${resumeData.full_name}
+- Job Title: ${resumeData.job_title}
+- Summary: ${resumeData.summary}
+- Experience: ${JSON.stringify(resumeData.experience)}
+- Education: ${JSON.stringify(resumeData.education)}
+- Skills: ${JSON.stringify(resumeData.skills)}
+- Projects: ${JSON.stringify(resumeData.projects)}
+- Languages: ${JSON.stringify(resumeData.languages)}
+
+Provide the response in the following format:
+Score: [0-100]
+
+Strengths:
+- [Strength 1]
+- [Strength 2]
+- [Strength 3]
+
+Areas for Improvement:
+- [Improvement 1]
+- [Improvement 2]
+- [Improvement 3]
+
+Specific Suggestions:
+- [Suggestion 1]
+- [Suggestion 2]
+
+ATS Compatibility Assessment:
+[Assessment text]
+
+Detailed Analysis:
+[Detailed text]`;
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 2048,
+          },
+        }),
       });
 
-      if (error) throw error;
+      if (!response.ok) {
+        throw new Error(`Gemini API error: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const analysisText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!analysisText) {
+        throw new Error('No analysis generated');
+      }
 
       clearInterval(progressInterval);
       setProgress(100);
 
       setTimeout(() => {
-        setAnalysis(data.analysis);
-        parseAnalysis(data.analysis);
+        setAnalysis(analysisText);
+        parseAnalysis(analysisText);
         setAnalyzing(false);
       }, 500);
 

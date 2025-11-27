@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
+import { generateGeminiContent } from '@/lib/gemini';
 import { 
   Loader2, 
   Target, 
@@ -136,87 +137,13 @@ Respond with JSON only:
       const fullPrompt = `${systemInstruction}\n\n${prompt}`;
 
       console.log('Making request to Gemini API...');
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-      console.log('API URL:', apiUrl.replace(GEMINI_API_KEY, 'API_KEY_HIDDEN'));
-
-      const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: fullPrompt,
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.3,
-              topK: 20,
-              topP: 0.8,
-              maxOutputTokens: 4096,
-            },
-          }),
-        }
-      );
-
-      console.log('Response status:', response.status);
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Gemini API error:', response.status, response.statusText);
-        console.error('Error details:', errorText);
-        throw new Error(`Gemini API error ${response.status}: ${response.statusText}. ${errorText}`);
-      }
-
-      const data = await response.json();
-      console.log('Full Gemini API response:', JSON.stringify(data, null, 2));
+      const analysisTextRaw = await generateGeminiContent(fullPrompt, GEMINI_API_KEY, 0.3);
       
-      if (!data.candidates || !data.candidates[0]) {
-        console.error('No candidates in response:', data);
-        throw new Error('No candidates returned from Gemini API. Check your API key and model access.');
-      }
-      
-      const candidate = data.candidates[0];
-      console.log('First candidate:', JSON.stringify(candidate, null, 2));
-      
-      let analysisText = '';
-      
-      // Try different response formats
-      if (candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text) {
-        // Standard format: content.parts[0].text
-        analysisText = candidate.content.parts[0].text;
-        console.log('Found text in standard format');
-      } else if (candidate.content && candidate.content.text) {
-        // Alternative format: content.text
-        analysisText = candidate.content.text;
-        console.log('Found text in alternative format');
-      } else if (candidate.text) {
-        // Direct format: text
-        analysisText = candidate.text;
-        console.log('Found text in direct format');
-      } else if (candidate.output) {
-        // Output format: output
-        analysisText = candidate.output;
-        console.log('Found text in output format');
-      } else {
-        console.error('Could not find text in any expected format. Candidate structure:', candidate);
-        throw new Error('Could not extract text from Gemini API response. Check console for response structure.');
-      }
-      
-      if (!analysisText || typeof analysisText !== 'string') {
-        console.error('Invalid analysis text:', analysisText);
-        throw new Error('No valid text content in Gemini API response');
-      }
-      
-      console.log('Raw analysis text:', analysisText.substring(0, 200) + '...');
+      console.log('Raw analysis text:', analysisTextRaw.substring(0, 200) + '...');
 
       // Clean up the response to ensure it's valid JSON
-      analysisText = analysisText
+      const analysisText = analysisTextRaw
         .replace(/```json\n?/g, '')
         .replace(/```\n?/g, '')
         .trim();

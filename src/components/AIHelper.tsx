@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useResumeStore } from '@/stores/resumeStore';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { generateGeminiContent } from '@/lib/gemini';
 import {
   Dialog,
   DialogContent,
@@ -36,26 +36,31 @@ export default function AIHelper({ field, onClose }: AIHelperProps) {
   const generateContent = async () => {
     setGenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke('generate-content', {
-        body: {
-          field,
-          context: {
-            jobTitle: resumeData.jobTitle,
-            company: field.startsWith('experience-')
-              ? resumeData.experience.find((e) => field.includes(e.id))?.company
-              : undefined,
-            position: field.startsWith('experience-')
-              ? resumeData.experience.find((e) => field.includes(e.id))?.position
-              : undefined,
-            additionalContext,
-          },
-        },
-      });
+      const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+      
+      if (!GEMINI_API_KEY) {
+        throw new Error('GEMINI_API_KEY is not configured. Please add VITE_GEMINI_API_KEY to your environment variables.');
+      }
 
-      if (error) throw error;
+      let prompt = "";
+      const jobTitle = resumeData.jobTitle || "professional";
+      
+      if (field === "summary") {
+        prompt = `Write a professional resume summary for a ${jobTitle}. ${additionalContext || ""}`;
+      } else if (field === "skills") {
+        prompt = `Suggest 8-12 relevant technical and soft skills for a ${jobTitle}. Return as a comma-separated list. ${additionalContext || ""}`;
+      } else if (field.startsWith("experience-")) {
+        const expId = field.replace('experience-', '');
+        const exp = resumeData.experience.find((e) => e.id === expId);
+        const position = exp?.position || "position";
+        const company = exp?.company || "a company";
+        prompt = `Write a professional job description for a ${position} at ${company}. Include 3-4 bullet points highlighting achievements and responsibilities. ${additionalContext || ""}`;
+      }
+
+      const content = await generateGeminiContent(prompt, GEMINI_API_KEY);
 
       // Clean asterisks and other formatting characters from AI-generated content
-      const cleanedContent = data.content.replace(/\*+/g, '').replace(/#+/g, '').trim();
+      const cleanedContent = content.replace(/\*+/g, '').replace(/#+/g, '').trim();
       setGeneratedText(cleanedContent);
     } catch (error: any) {
       toast({

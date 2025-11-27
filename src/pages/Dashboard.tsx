@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Brain, Plus, Loader2, LogOut, FolderOpen, ExternalLink, Github, Linkedin, Trash2, MoreVertical, FileText, Briefcase } from 'lucide-react';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import type { Project } from '@/stores/resumeStore';
 
 interface SavedResume {
@@ -179,71 +181,89 @@ export default function Dashboard() {
   };
 
   if (authLoading || loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <LoadingScreen message="Loading your dashboard..." />;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/20">
-      <header className="border-b border-border backdrop-blur-sm bg-background/80 sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 p-2 rounded-lg">
-              <Brain className="h-6 w-6 text-primary" />
+    <div className="min-h-screen bg-white dark:bg-gray-950 relative overflow-hidden">
+      {/* Animated background */}
+      <div className="absolute inset-0 gradient-mesh opacity-40 dark:opacity-20" />
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[150px]" />
+      
+      <header className="glass border-b border-purple-100/50 dark:border-purple-500/20 sticky top-0 z-50 backdrop-blur-2xl bg-white/70 dark:bg-gray-950/70">
+        <div className="container mx-auto px-6 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl blur-md opacity-70 animate-glow" />
+              <div className="relative bg-gradient-to-br from-purple-600 to-cyan-500 p-2.5 rounded-xl shadow-lg">
+                <Brain className="h-6 w-6 text-white" />
+              </div>
             </div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-cyan-500 to-blue-600 bg-clip-text text-transparent">
               ResumeWise
             </h1>
           </div>
-          <Button variant="ghost" onClick={handleSignOut} className="hover-scale">
-            <LogOut className="h-4 w-4 mr-2" />
-            Sign Out
-          </Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button 
+              variant="outline" 
+              onClick={handleSignOut} 
+              className="border-2 border-gray-200 dark:border-gray-700 hover:bg-red-50 dark:hover:bg-red-950/30 hover:border-red-200 dark:hover:border-red-800 transition-all"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-12">
-        <div className="flex items-center justify-between mb-8 animate-fade-in">
+      <main className="container mx-auto px-6 py-12 relative z-10">
+        <div className="flex items-center justify-between mb-12 animate-fade-in">
           <div>
-            <h2 className="text-4xl font-bold mb-3 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+            <h2 className="text-5xl font-black mb-4 bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-400 bg-clip-text text-transparent">
               Dashboard
             </h2>
-            <p className="text-muted-foreground text-lg">
+            <p className="text-xl text-gray-600 dark:text-gray-400">
               Manage your professional resumes and showcase your projects
             </p>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex gap-4 mb-8">
+        <div className="flex gap-3 mb-10 animate-slide-up">
           <Button
             variant={activeTab === 'resumes' ? 'default' : 'outline'}
             onClick={() => setActiveTab('resumes')}
-            className="hover-scale"
+            className={activeTab === 'resumes' 
+              ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-lg shadow-purple-500/30 border-0' 
+              : 'border-2 border-gray-200 dark:border-gray-700 hover:border-purple-300 dark:hover:border-purple-700'
+            }
+            size="lg"
           >
-            <Briefcase className="h-4 w-4 mr-2" />
+            <Briefcase className="h-5 w-5 mr-2" />
             My Resumes
           </Button>
           <Button
             variant={activeTab === 'projects' ? 'default' : 'outline'}
             onClick={() => setActiveTab('projects')}
-            className="hover-scale"
+            className={activeTab === 'projects' 
+              ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-lg shadow-purple-500/30 border-0' 
+              : 'border-2 border-gray-200 dark:border-gray-700 hover:border-purple-300 dark:hover:border-purple-700'
+            }
+            size="lg"
           >
-            <FolderOpen className="h-4 w-4 mr-2" />
+            <FolderOpen className="h-5 w-5 mr-2" />
             My Projects
           </Button>
         </div>
 
         {/* Action Button */}
-        <div className="flex justify-end mb-8">
+        <div className="flex justify-end mb-10">
           {activeTab === 'resumes' && (
             <Button 
               onClick={createNewResume} 
               size="lg"
-              className="hover-scale shadow-lg hover:shadow-xl transition-shadow"
+              className="bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-700 hover:to-cyan-600 text-white shadow-xl shadow-purple-500/40 btn-shimmer h-12 px-8 text-base font-semibold"
             >
               <Plus className="h-5 w-5 mr-2" />
               New Resume
